@@ -1,0 +1,14 @@
+{
+  "acceptance_scope": "local source-contract candidate only; canonical integration, grant verification, Android execution and device QA not verified",
+  "app_lane": "fieldos",
+  "gate": "G3",
+  "job_id": "g3-workflow-packs",
+  "result": {
+    "artifact": "C:\\kplus-auto\\fieldos-commercial\\candidates\\workflow-packs.v1.json",
+    "packs": 3,
+    "sha256": "8525101c0e5856a42d1f525f94f9fa819d8a53252c97d82ab809d5aadfc06280"
+  },
+  "schema": "kernel.portfolio.commercial-job/v1",
+  "status": "ACCEPTED",
+  "timestamp": "2026-12-01T19:37:59.583697+00:00"
+}

@@ -1,0 +1,13 @@
+{
+  "acceptance_scope": "local candidate only; Android integration and device QA not verified",
+  "gate": "G4",
+  "job_id": "g4-execution-contract",
+  "result": {
+    "artifact": "C:\\kplus-auto\\fieldos-commercial\\candidates\\execution-contract.v1.json",
+    "sha256": "101bf717fa9125f370d9179bb902f63fba5378a389ebd591d5b260d5919c177e",
+    "states": 7
+  },
+  "schema": "kernel.fieldos.commercial-job/v1",
+  "status": "ACCEPTED",
+  "timestamp": "2026-11-17T14:41:20.771755+00:00"
+}

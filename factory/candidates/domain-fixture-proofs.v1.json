@@ -1,0 +1,78 @@
+{
+  "provisional_only": true,
+  "results": [
+    {
+      "domain": "maintenance",
+      "pack_id": "maintenance-inspection",
+      "side_effects": 0,
+      "simulated_states": [
+        {
+          "state": "not_executed",
+          "step": "asset"
+        },
+        {
+          "state": "awaiting_human_approval",
+          "step": "review"
+        },
+        {
+          "state": "not_executed",
+          "step": "check"
+        },
+        {
+          "state": "not_executed",
+          "step": "report"
+        }
+      ],
+      "steps": 4
+    },
+    {
+      "domain": "project_management",
+      "pack_id": "project-delivery",
+      "side_effects": 0,
+      "simulated_states": [
+        {
+          "state": "not_executed",
+          "step": "milestone"
+        },
+        {
+          "state": "awaiting_human_approval",
+          "step": "review"
+        },
+        {
+          "state": "not_executed",
+          "step": "check"
+        },
+        {
+          "state": "not_executed",
+          "step": "report"
+        }
+      ],
+      "steps": 4
+    },
+    {
+      "domain": "research",
+      "pack_id": "research-provenance",
+      "side_effects": 0,
+      "simulated_states": [
+        {
+          "state": "not_executed",
+          "step": "question"
+        },
+        {
+          "state": "not_executed",
+          "step": "source"
+        },
+        {
+          "state": "not_executed",
+          "step": "check"
+        },
+        {
+          "state": "not_executed",
+          "step": "report"
+        }
+      ],
+      "steps": 4
+    }
+  ],
+  "schema": "kernel.fieldos.fixture-proofs/v1"
+}

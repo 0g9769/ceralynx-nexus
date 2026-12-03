@@ -1,0 +1,99 @@
+{
+  "assurance": {
+    "authority": "NONE",
+    "dataMigrationVerified": false,
+    "interpretation": "Candidate capabilities only; labels may be dynamic or incomplete.",
+    "newSiteParityVerified": false,
+    "ownerApprovedRetirement": false,
+    "runtimeTested": false,
+    "sourceAuthenticated": false,
+    "sourceReviewed": true
+  },
+  "codeSignals": [
+    {
+      "count": 3,
+      "evidenceLevel": "static-text-only",
+      "id": "code-local-storage",
+      "kind": "code-signal",
+      "line": 103,
+      "signal": "local-storage"
+    },
+    {
+      "count": 2,
+      "evidenceLevel": "static-text-only",
+      "id": "code-download-export",
+      "kind": "code-signal",
+      "line": 240,
+      "signal": "download-export"
+    },
+    {
+      "count": 7,
+      "evidenceLevel": "static-text-only",
+      "id": "code-event-listener",
+      "kind": "code-signal",
+      "line": 490,
+      "signal": "event-listener"
+    }
+  ],
+  "counts": {
+    "byTag": {
+      "a": 2,
+      "button": 1
+    },
+    "codeSignals": 3,
+    "externalScriptTags": 0,
+    "headings": 0,
+    "interactiveElements": 3,
+    "scriptTags": 1
+  },
+  "fileName": "KERNEL-plus-execution-control.html",
+  "mode": "static-read-only",
+  "nextGates": [
+    "authenticate original source and revision",
+    "map each feature to Nexus route and data model",
+    "run dual-browser interaction parity",
+    "reconcile local/imported data",
+    "complete independent on-device QA and rollback",
+    "obtain owner sign-off before retirement"
+  ],
+  "policy": "ZERO_SPEND",
+  "schema": "kernel-nexus-site-source-audit/v1",
+  "sourceBytes": 65124,
+  "sourceId": "kernel-execution-control-v3",
+  "sourceSha256": "4b047430479109b141f7d3d15b5ce1ab2a024fdddd57a5e345ccf0241eaeee7c",
+  "title": "KERNEL+ Execution Control",
+  "uiEvidence": [
+    {
+      "column": 6,
+      "dataAction": "",
+      "id": "ui-001",
+      "inputType": "",
+      "kind": "ui",
+      "label": "skip",
+      "line": 38,
+      "linkType": "internal",
+      "tag": "a"
+    },
+    {
+      "column": 23,
+      "dataAction": "",
+      "id": "ui-002",
+      "inputType": "",
+      "kind": "ui",
+      "label": "K",
+      "line": 39,
+      "linkType": "internal",
+      "tag": "a"
+    },
+    {
+      "column": 172,
+      "dataAction": "",
+      "id": "ui-003",
+      "inputType": "",
+      "kind": "ui",
+      "label": "export",
+      "line": 42,
+      "tag": "button"
+    }
+  ]
+}

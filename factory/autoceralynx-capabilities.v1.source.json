@@ -1,0 +1,709 @@
+{
+  "registry_version": "autoceralynx.capabilities/v1",
+  "triggers": {
+    "power.connected": {
+      "platform": "android",
+      "permission": []
+    },
+    "power.disconnected": {
+      "platform": "android",
+      "permission": []
+    },
+    "manual.run": {
+      "platform": "android",
+      "permission": []
+    },
+    "wifi.connected": {
+      "platform": "android",
+      "permission": []
+    },
+    "wifi.disconnected": {
+      "platform": "android",
+      "permission": []
+    },
+    "bluetooth.connected": {
+      "platform": "android",
+      "args": {
+        "name": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "capabilities": [
+        "android.bluetooth_connect"
+      ]
+    },
+    "bluetooth.disconnected": {
+      "platform": "android",
+      "args": {
+        "name": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "capabilities": [
+        "android.bluetooth_connect"
+      ]
+    },
+    "battery.level_changed": {
+      "platform": "android",
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "required": false
+        }
+      },
+      "permission": []
+    },
+    "battery.charging": {
+      "platform": "android",
+      "permission": []
+    },
+    "battery.discharging": {
+      "platform": "android",
+      "permission": []
+    },
+    "headset.connected": {
+      "platform": "android",
+      "permission": []
+    },
+    "headset.disconnected": {
+      "platform": "android",
+      "permission": []
+    },
+    "notification.posted": {
+      "platform": "android",
+      "args": {
+        "package": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "capabilities": [
+        "android.notification_listener_access"
+      ]
+    },
+    "screen.on": {
+      "platform": "android",
+      "permission": []
+    },
+    "screen.off": {
+      "platform": "android",
+      "permission": []
+    },
+    "device.user_present": {
+      "platform": "android",
+      "permission": []
+    },
+    "device.power_save_changed": {
+      "platform": "android",
+      "permission": []
+    },
+    "time.minute": {
+      "platform": "android",
+      "args": {
+        "time": {
+          "type": "local_time_hhmm"
+        }
+      },
+      "permission": []
+    },
+    "time.hour": {
+      "platform": "android",
+      "args": {
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        }
+      },
+      "permission": []
+    },
+    "time.day_changed": {
+      "platform": "android",
+      "permission": []
+    },
+    "quick_tile.tapped": {
+      "platform": "android",
+      "permission": []
+    },
+    "webhook.received": {
+      "platform": "android",
+      "args": {
+        "path": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "permission": []
+    },
+    "nfc.tag_discovered": {
+      "platform": "android",
+      "args": {
+        "id_hex": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "permission": []
+    },
+    "file.changed": {
+      "platform": "android",
+      "args": {
+        "relative_path": {
+          "type": "string",
+          "required": false
+        },
+        "event": {
+          "enum": [
+            "CREATE",
+            "MODIFY",
+            "DELETE",
+            "MOVED_TO",
+            "MOVED_FROM"
+          ],
+          "required": false
+        }
+      },
+      "permission": []
+    },
+    "calendar.event_starting": {
+      "platform": "android",
+      "args": {
+        "calendar_id": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "capabilities": [
+        "android.read_calendar"
+      ]
+    },
+    "network.transport_changed": {
+      "platform": "android",
+      "permission": []
+    },
+    "device.timezone_changed": {
+      "platform": "android",
+      "permission": []
+    },
+    "device.locale_changed": {
+      "platform": "android",
+      "permission": []
+    }
+  },
+  "conditions": {
+    "time.local_at_or_after": {
+      "args": {
+        "time": {
+          "type": "local_time_hhmm"
+        }
+      }
+    },
+    "time.day_group_is": {
+      "args": {
+        "group": {
+          "enum": [
+            "WEEKDAYS",
+            "WEEKENDS"
+          ]
+        }
+      }
+    },
+    "battery.level_at_most": {
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "battery.charging_is": {
+      "args": {
+        "charging": {
+          "type": "boolean"
+        }
+      }
+    },
+    "network.wifi_connected": {
+      "args": {}
+    },
+    "time.local_before": {
+      "args": {
+        "time": {
+          "type": "local_time_hhmm"
+        }
+      }
+    },
+    "time.local_window": {
+      "args": {
+        "start": {
+          "type": "local_time_hhmm"
+        },
+        "end": {
+          "type": "local_time_hhmm"
+        }
+      }
+    },
+    "battery.level_at_least": {
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "state.exists": {
+      "args": {
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "state.string_equals": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "state.int_at_least": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "state.int_at_most": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "state.boolean_is": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "event.arg_exists": {
+      "args": {
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "event.arg_string_equals": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "event.arg_string_contains": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "event.arg_int_at_least": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "event.arg_int_at_most": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "device.power_save_is": {
+      "args": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "audio.ringer_mode_is": {
+      "args": {
+        "mode": {
+          "enum": [
+            "SILENT",
+            "VIBRATE",
+            "NORMAL"
+          ]
+        }
+      }
+    },
+    "audio.media_volume_at_least": {
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "file.exists": {
+      "args": {
+        "relative_path": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "actions": {
+    "audio.set_ringer_mode": {
+      "args": {
+        "mode": {
+          "enum": [
+            "SILENT",
+            "VIBRATE",
+            "NORMAL"
+          ]
+        }
+      },
+      "capabilities": [
+        "android.notification_policy_access"
+      ],
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "audio.set_media_volume": {
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "notification.post": {
+      "args": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "capabilities": [
+        "android.post_notifications"
+      ],
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "app.launch": {
+      "args": {
+        "package": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "flow.delay": {
+      "args": {
+        "milliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600000
+        }
+      },
+      "side_effect": false,
+      "risk": "NONE"
+    },
+    "notification.cancel_all": {
+      "args": {},
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "app.open_settings": {
+      "args": {
+        "target": {
+          "enum": [
+            "NOTIFICATION_POLICY",
+            "NOTIFICATION_LISTENER",
+            "USAGE_ACCESS",
+            "BLUETOOTH"
+          ]
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "device.vibrate": {
+      "args": {
+        "milliseconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "clipboard.set_text": {
+      "args": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "audio.set_alarm_volume": {
+      "args": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "intent.open_web_uri": {
+      "args": {
+        "url": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "state.set_string": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "state.set_int": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "state.set_boolean": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "state.increment": {
+      "args": {
+        "key": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "integer"
+        }
+      },
+      "side_effect": true,
+      "risk": "LOW"
+    },
+    "state.unset": {
+      "args": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "http.request": {
+      "args": {
+        "method": {
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string",
+          "required": false
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        }
+      },
+      "side_effect": true,
+      "risk": "HIGH"
+    },
+    "notification.set_dnd_filter": {
+      "args": {
+        "filter": {
+          "enum": [
+            "ALL",
+            "PRIORITY",
+            "ALARMS",
+            "NONE"
+          ]
+        }
+      },
+      "capabilities": [
+        "android.notification_policy_access"
+      ],
+      "side_effect": true,
+      "risk": "HIGH"
+    },
+    "audio.set_stream_volume": {
+      "args": {
+        "stream": {
+          "enum": [
+            "MEDIA",
+            "ALARM",
+            "RING",
+            "NOTIFICATION",
+            "SYSTEM",
+            "VOICE_CALL"
+          ]
+        },
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "file.write_text": {
+      "args": {
+        "relative_path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "file.append_text": {
+      "args": {
+        "relative_path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "file.delete": {
+      "args": {
+        "relative_path": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "HIGH"
+    },
+    "intent.send_explicit_broadcast": {
+      "args": {
+        "package": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "extra_key": {
+          "type": "string",
+          "required": false
+        },
+        "extra_value": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "side_effect": true,
+      "risk": "HIGH"
+    },
+    "workflow.run": {
+      "args": {
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "side_effect": true,
+      "risk": "MEDIUM"
+    },
+    "kernel.emit_local": {
+      "args": {
+        "event": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "side_effect": true,
+      "risk": "HIGH"
+    }
+  }
+}

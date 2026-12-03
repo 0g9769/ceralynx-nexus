@@ -1,0 +1,310 @@
+{
+  "assurance": {
+    "authority": "NONE",
+    "dataMigrationVerified": false,
+    "interpretation": "Candidate capabilities only; labels may be dynamic or incomplete.",
+    "newSiteParityVerified": false,
+    "ownerApprovedRetirement": false,
+    "runtimeTested": false,
+    "sourceAuthenticated": false,
+    "sourceReviewed": true
+  },
+  "codeSignals": [
+    {
+      "count": 2,
+      "evidenceLevel": "static-text-only",
+      "id": "code-local-storage",
+      "kind": "code-signal",
+      "line": 28,
+      "signal": "local-storage"
+    },
+    {
+      "count": 1,
+      "evidenceLevel": "static-text-only",
+      "id": "code-clipboard",
+      "kind": "code-signal",
+      "line": 37,
+      "signal": "clipboard"
+    },
+    {
+      "count": 2,
+      "evidenceLevel": "static-text-only",
+      "id": "code-download-export",
+      "kind": "code-signal",
+      "line": 34,
+      "signal": "download-export"
+    },
+    {
+      "count": 11,
+      "evidenceLevel": "static-text-only",
+      "id": "code-event-listener",
+      "kind": "code-signal",
+      "line": 32,
+      "signal": "event-listener"
+    }
+  ],
+  "counts": {
+    "byTag": {
+      "a": 2,
+      "button": 5,
+      "form": 1,
+      "input": 10,
+      "select": 5
+    },
+    "codeSignals": 4,
+    "externalScriptTags": 0,
+    "headings": 6,
+    "interactiveElements": 23,
+    "scriptTags": 1
+  },
+  "fileName": "KERNEL_Site_Foundry_v0.1.html",
+  "mode": "static-read-only",
+  "nextGates": [
+    "authenticate original source and revision",
+    "map each feature to Nexus route and data model",
+    "run dual-browser interaction parity",
+    "reconcile local/imported data",
+    "complete independent on-device QA and rollback",
+    "obtain owner sign-off before retirement"
+  ],
+  "policy": "ZERO_SPEND",
+  "schema": "kernel-nexus-site-source-audit/v1",
+  "sourceBytes": 18685,
+  "sourceId": "kernel-site-foundry-v0.1",
+  "sourceSha256": "99ab556570bf72bc245677461a42d65fd9fed4fa59862b72e34582e2419a44dd",
+  "title": "Site Foundry — KERNEL Operator",
+  "uiEvidence": [
+    {
+      "column": 0,
+      "dataAction": "",
+      "id": "ui-001",
+      "inputType": "",
+      "kind": "ui",
+      "label": "Skip to inventory",
+      "line": 6,
+      "linkType": "internal",
+      "tag": "a"
+    },
+    {
+      "column": 414,
+      "dataAction": "",
+      "id": "ui-002",
+      "inputType": "",
+      "kind": "ui",
+      "label": "← Operator",
+      "line": 7,
+      "linkType": "external-or-unspecified",
+      "tag": "a"
+    },
+    {
+      "column": 463,
+      "dataAction": "",
+      "id": "ui-003",
+      "inputType": "",
+      "kind": "ui",
+      "label": "export",
+      "line": 7,
+      "tag": "button"
+    },
+    {
+      "column": 550,
+      "dataAction": "",
+      "id": "ui-004",
+      "inputType": "file",
+      "kind": "ui",
+      "label": "import",
+      "line": 7,
+      "tag": "input"
+    },
+    {
+      "column": 279,
+      "dataAction": "",
+      "id": "ui-005",
+      "inputType": "search",
+      "kind": "ui",
+      "label": "Search surfaces",
+      "line": 10,
+      "tag": "input"
+    },
+    {
+      "column": 409,
+      "dataAction": "",
+      "id": "ui-006",
+      "inputType": "",
+      "kind": "ui",
+      "label": "Filter platform",
+      "line": 10,
+      "tag": "select"
+    },
+    {
+      "column": 297,
+      "dataAction": "",
+      "id": "ui-007",
+      "inputType": "",
+      "kind": "ui",
+      "label": "selected",
+      "line": 11,
+      "tag": "select"
+    },
+    {
+      "column": 364,
+      "dataAction": "",
+      "id": "ui-008",
+      "inputType": "",
+      "kind": "ui",
+      "label": "compile",
+      "line": 11,
+      "tag": "button"
+    },
+    {
+      "column": 429,
+      "dataAction": "",
+      "id": "ui-009",
+      "inputType": "",
+      "kind": "ui",
+      "label": "copy",
+      "line": 11,
+      "tag": "button"
+    },
+    {
+      "column": 477,
+      "dataAction": "",
+      "id": "ui-010",
+      "inputType": "",
+      "kind": "ui",
+      "label": "packet-file",
+      "line": 11,
+      "tag": "button"
+    },
+    {
+      "column": 78,
+      "dataAction": "",
+      "id": "ui-011",
+      "inputType": "",
+      "kind": "ui",
+      "label": "add",
+      "line": 12,
+      "tag": "form"
+    },
+    {
+      "column": 135,
+      "dataAction": "",
+      "id": "ui-012",
+      "inputType": "",
+      "kind": "ui",
+      "label": "name",
+      "line": 12,
+      "tag": "input"
+    },
+    {
+      "column": 251,
+      "dataAction": "",
+      "id": "ui-013",
+      "inputType": "",
+      "kind": "ui",
+      "label": "platform",
+      "line": 12,
+      "tag": "select"
+    },
+    {
+      "column": 406,
+      "dataAction": "",
+      "id": "ui-014",
+      "inputType": "",
+      "kind": "ui",
+      "label": "evidence",
+      "line": 12,
+      "tag": "select"
+    },
+    {
+      "column": 682,
+      "dataAction": "",
+      "id": "ui-015",
+      "inputType": "",
+      "kind": "ui",
+      "label": "ref",
+      "line": 12,
+      "tag": "input"
+    },
+    {
+      "column": 857,
+      "dataAction": "",
+      "id": "ui-016",
+      "inputType": "",
+      "kind": "ui",
+      "label": "CS-REPO-KERNEL-OPERATOR",
+      "line": 12,
+      "tag": "input"
+    },
+    {
+      "column": 947,
+      "dataAction": "",
+      "id": "ui-017",
+      "inputType": "",
+      "kind": "ui",
+      "label": "Add to local inventory",
+      "line": 12,
+      "tag": "button"
+    },
+    {
+      "column": 260,
+      "dataAction": "",
+      "id": "ui-018",
+      "inputType": "number",
+      "kind": "ui",
+      "label": "1000",
+      "line": 13,
+      "tag": "input"
+    },
+    {
+      "column": 383,
+      "dataAction": "",
+      "id": "ui-019",
+      "inputType": "number",
+      "kind": "ui",
+      "label": "0",
+      "line": 13,
+      "tag": "input"
+    },
+    {
+      "column": 500,
+      "dataAction": "",
+      "id": "ui-020",
+      "inputType": "number",
+      "kind": "ui",
+      "label": "0",
+      "line": 13,
+      "tag": "input"
+    },
+    {
+      "column": 615,
+      "dataAction": "",
+      "id": "ui-021",
+      "inputType": "",
+      "kind": "ui",
+      "label": "hasdb",
+      "line": 13,
+      "tag": "select"
+    },
+    {
+      "column": 748,
+      "dataAction": "",
+      "id": "ui-022",
+      "inputType": "number",
+      "kind": "ui",
+      "label": "0",
+      "line": 13,
+      "tag": "input"
+    },
+    {
+      "column": 854,
+      "dataAction": "",
+      "id": "ui-023",
+      "inputType": "number",
+      "kind": "ui",
+      "label": "0",
+      "line": 13,
+      "tag": "input"
+    }
+  ]
+}

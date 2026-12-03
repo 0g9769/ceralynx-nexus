@@ -1,0 +1,13 @@
+{
+  "acceptance_scope": "local candidate only; Android integration and device QA not verified",
+  "gate": "G11",
+  "job_id": "g11-domain-fixtures",
+  "result": {
+    "artifact": "C:\\kplus-auto\\fieldos-commercial\\candidates\\domain-fixture-proofs.v1.json",
+    "domains": 3,
+    "sha256": "4186aea812a306f1c66a5f86115d149abfaa32044a2d5b1d0b918f28f7588428"
+  },
+  "schema": "kernel.fieldos.commercial-job/v1",
+  "status": "ACCEPTED",
+  "timestamp": "2026-11-17T14:41:14.274328+00:00"
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d15">
+  <meta name="description" content="KERNEL+ Execution Nexus: evidence-led self-hosted operations, tool registry, fleet, governance, releases and commercial pipeline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>KERNEL+ Nexus — Mission Control v4</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/nexus.css">
+  <script defer src="./assets/seed.js"></script>
+  <script defer src="./assets/migration.js"></script>
+  <script defer src="./assets/site_parity.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="background-grid" aria-hidden="true"></div><div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand"><div class="brand-mark"><span>K</span><em>+</em></div><div class="brand-title"><strong>KERNEL<span>+</span></strong><small>EXECUTION NEXUS</small></div></div>
+    <div class="sidebar-topline"><span class="pulse"></span> LOCAL-FIRST STUDIO <span class="version-chip">V4</span></div>
+    <nav id="sidebar-nav" class="sidebar-nav" aria-label="Nexus modules"></nav>
+    <div class="sidebar-footer">
+      <div class="policy-card"><div class="policy-head"><span class="policy-dot"></span> ZERO_SPEND</div><strong>Protection is active</strong><p>No paid services, silent rollouts or unauthorised dispatch.</p></div>
+      <button type="button" class="profile" id="sidebar-info"><span class="profile-avatar">K+</span><span><strong>Local operator</strong><small>Not authenticated to workers</small></span><span class="profile-more">•••</span></button>
+    </div>
+  </aside>
+  <section class="work-area">
+    <header class="topbar">
+      <div class="top-left"><button type="button" class="icon-btn hamburger" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"><span class="hamburger-lines">☰</span></button><span class="breadcrumb"><span class="crumb-root">Workspace</span><span class="slash">/</span><strong id="view-title">Overview</strong></span></div>
+      <div class="top-right"><span id="source-age" class="connection-badge"><span class="status-light"></span> SNAPSHOT · NOT LIVE</span><button type="button" class="icon-btn" id="open-command" aria-label="Search commands" title="Search commands (Ctrl+K)"><span aria-hidden="true">⌕</span></button><button type="button" class="top-export" id="export-state">Export ledger <span aria-hidden="true">↗</span></button><button type="button" class="primary top-create" data-action="new-objective">+ New objective</button></div>
+    </header>
+    <div class="announcement" role="status"><span class="announcement-symbol">i</span><span>Evidence-first workspace · authenticated observations are snapshots, not live control permissions.</span><button type="button" data-action="about-evidence">How it works ↗</button></div>
+    <main id="main" tabindex="-1" aria-live="polite"></main>
+    <footer class="page-footer"><span>KERNEL+ / CERALYNX · SOURCE-REVIEWED OPERATIONS</span><span id="footer-status">Local workspace · ZERO_SPEND · No external mutation</span></footer>
+  </section>
+</div>
+<nav id="mobile-nav" class="mobile-nav" aria-label="Mobile quick navigation"></nav>
+<div id="command-overlay" class="command-overlay" hidden role="presentation"><section class="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-title"><div class="command-top"><span class="command-search">⌕</span><label for="command-input" class="visually-hidden">Search commands and modules</label><input id="command-input" type="search" autocomplete="off" placeholder="Search modules, actions, tools and surfaces..."><button type="button" id="close-command" class="keycap" aria-label="Close command search">ESC</button></div><h2 id="command-title" class="visually-hidden">Command palette</h2><div id="command-results" class="command-results" role="listbox"></div><div class="command-footer"><span>↵ Open</span><span>Escape close</span><span>Ctrl / ⌘ + K</span></div></section></div>
+<dialog id="modal" class="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

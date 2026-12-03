@@ -1,0 +1,280 @@
+{
+  "schema": "kernel-source-snapshot/v1",
+  "id": "nexus-observations-20261118-01",
+  "collectedAt": "2026-11-18T05:23:48Z",
+  "policy": "ZERO_SPEND",
+  "mode": "read-only-observations",
+  "sources": [
+    {
+      "id": "github-main",
+      "label": "GitHub authenticated repository read",
+      "kind": "github-rest",
+      "url": "https://api.github.com/repos/0g9769/kernel-plus-server/commits/main"
+    },
+    {
+      "id": "github-runs",
+      "label": "GitHub Actions run listing",
+      "kind": "github-rest",
+      "url": "https://api.github.com/repos/0g9769/kernel-plus-server/actions/runs?per_page=10"
+    },
+    {
+      "id": "remote-desktop",
+      "label": "Remote Desktop Commander device registry",
+      "kind": "connected-tool",
+      "url": ""
+    },
+    {
+      "id": "nexus-api",
+      "label": "KERNEL+ Execution Nexus connected tool",
+      "kind": "connected-tool",
+      "url": ""
+    }
+  ],
+  "observations": [
+    {
+      "id": "main-sha-fe85862d3647",
+      "kind": "repository",
+      "label": "kernel-plus-server / main",
+      "status": "observed",
+      "source": "github-main",
+      "detail": "HEAD fe85862d364792a7c18b42608e04fa0b28a1056c; commit authored 2026-11-17T10:20:16Z. Not an execution or license attestation.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/commit/fe85862d364792a7c18b42608e04fa0b28a1056c",
+      "externalId": "fe85862d364792a7c18b42608e04fa0b28a1056c",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44159868692",
+      "kind": "workflow-run",
+      "label": "GitHub run 44159868692",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 32491c9d85b3e6b924ab9bb645411c25135b1032. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44159868692",
+      "externalId": "44159868692",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44159857596",
+      "kind": "workflow-run",
+      "label": "GitHub run 44159857596",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 32491c9d85b3e6b924ab9bb645411c25135b1032. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44159857596",
+      "externalId": "44159857596",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44158901421",
+      "kind": "workflow-run",
+      "label": "GitHub run 44158901421",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 0ac160b492f2685991bb22d75a8eb0d0b6e5509d. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44158901421",
+      "externalId": "44158901421",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44158888367",
+      "kind": "workflow-run",
+      "label": "GitHub run 44158888367",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 0ac160b492f2685991bb22d75a8eb0d0b6e5509d. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44158888367",
+      "externalId": "44158888367",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44157571929",
+      "kind": "workflow-run",
+      "label": "GitHub run 44157571929",
+      "status": "success",
+      "source": "github-runs",
+      "detail": "Completed success at exact run head 290e2e4b5df68856098b5ee99bbf836360ec063d. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44157571929",
+      "externalId": "44157571929",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44125413934",
+      "kind": "workflow-run",
+      "label": "GitHub run 44125413934",
+      "status": "success",
+      "source": "github-runs",
+      "detail": "Completed success at exact run head 5750b64860e31546f22f1f8fc720284e81bd323e. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44125413934",
+      "externalId": "44125413934",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44124053611",
+      "kind": "workflow-run",
+      "label": "GitHub run 44124053611",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 482a79c674a31c9893fcdb32e473162f16f2c291. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44124053611",
+      "externalId": "44124053611",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44123644080",
+      "kind": "workflow-run",
+      "label": "GitHub run 44123644080",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 482a79c674a31c9893fcdb32e473162f16f2c291. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44123644080",
+      "externalId": "44123644080",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44123399855",
+      "kind": "workflow-run",
+      "label": "GitHub run 44123399855",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 51f02f2ce2807a94eec1051d85dd3d987407dae4. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44123399855",
+      "externalId": "44123399855",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "run-44123379825",
+      "kind": "workflow-run",
+      "label": "GitHub run 44123379825",
+      "status": "failure",
+      "source": "github-runs",
+      "detail": "Completed failure at exact run head 51f02f2ce2807a94eec1051d85dd3d987407dae4. Historical run; current-main acceptance NOT established.",
+      "reference": "https://github.com/0g9769/kernel-plus-server/actions/runs/44123379825",
+      "externalId": "44123379825",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-38f3d525-df8b-48c9-8ece-bc41e9e8d775",
+      "kind": "device",
+      "label": "localhost / 38f3d525",
+      "status": "online",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection online at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "38f3d525-df8b-48c9-8ece-bc41e9e8d775",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-2465b4f3-97aa-4df5-b26c-8f04900b75f2",
+      "kind": "device",
+      "label": "DESKTOP-3TVBVAN / 2465b4f3",
+      "status": "online",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection online at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "2465b4f3-97aa-4df5-b26c-8f04900b75f2",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-48748589-aebb-4d18-8e92-3d996ab317f6",
+      "kind": "device",
+      "label": "localhost / 48748589",
+      "status": "online",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection online at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "48748589-aebb-4d18-8e92-3d996ab317f6",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-8cfd14a6-fac9-4c58-9379-8cd720bf42e4",
+      "kind": "device",
+      "label": "localhost / 8cfd14a6",
+      "status": "offline",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection offline at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "8cfd14a6-fac9-4c58-9379-8cd720bf42e4",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-1995c0ff-d0a2-4e38-b463-93cd54f1386f",
+      "kind": "device",
+      "label": "DESKTOP-6B4J0BB / 1995c0ff",
+      "status": "offline",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection offline at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "1995c0ff-d0a2-4e38-b463-93cd54f1386f",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-16df7451-7f48-4d2e-99b1-8b5986744549",
+      "kind": "device",
+      "label": "localhost / 16df7451",
+      "status": "offline",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection offline at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "16df7451-7f48-4d2e-99b1-8b5986744549",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "rdc-21138181-ea27-41f7-b78e-4f475c8867cb",
+      "kind": "device",
+      "label": "DESKTOP-6B4J0BB / 21138181",
+      "status": "offline",
+      "source": "remote-desktop",
+      "detail": "Remote Desktop Commander registered connection offline at snapshot capture. Not proof of a healthy self-hosted worker, or of ownership lease.",
+      "reference": "",
+      "externalId": "21138181-ea27-41f7-b78e-4f475c8867cb",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "nexus-jobs-empty",
+      "kind": "nexus-state",
+      "label": "Nexus API jobs",
+      "status": "empty",
+      "source": "nexus-api",
+      "detail": "0 jobs returned by the separate connected Nexus API. Browser-local starter jobs are NOT API jobs.",
+      "reference": "",
+      "externalId": "",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    },
+    {
+      "id": "nexus-receipts-empty",
+      "kind": "nexus-state",
+      "label": "Nexus API worker receipts",
+      "status": "empty",
+      "source": "nexus-api",
+      "detail": "0 receipts returned by the separate connected Nexus API. No conclusion about historical on-device evidence.",
+      "reference": "",
+      "externalId": "",
+      "observedAt": "2026-11-18T05:23:48Z",
+      "verification": "source-observation-only"
+    }
+  ],
+  "notes": [
+    "All records remain observations only. None grants permission, lease, deployment, independent verification or job advancement.",
+    "The browser-local control centre and the connected Nexus tool are separate stores.",
+    "The latest 10 workflow runs are a limited page, not the full workflow history."
+  ]
+}

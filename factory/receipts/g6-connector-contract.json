@@ -1,0 +1,12 @@
+{
+  "acceptance_scope": "local candidate only; Android integration and device QA not verified",
+  "gate": "G6",
+  "job_id": "g6-connector-contract",
+  "result": {
+    "artifact": "C:\\kplus-auto\\fieldos-commercial\\candidates\\connector-contract.v1.json",
+    "sha256": "630bda9c5417054a27fd80fee01a19f8b8abae2a72b1850cde327858b53d40de"
+  },
+  "schema": "kernel.fieldos.commercial-job/v1",
+  "status": "ACCEPTED",
+  "timestamp": "2026-11-17T14:41:31.050416+00:00"
+}

@@ -1,0 +1,23 @@
+{
+  "default_permissions": [],
+  "implementation_status": "contract_only",
+  "request_fields": [
+    "tenant_id",
+    "principal_id",
+    "capability_id",
+    "approval_receipt",
+    "idempotency_key",
+    "args",
+    "deadline"
+  ],
+  "response_fields": [
+    "request_id",
+    "status",
+    "evidence_sha256",
+    "result_ref"
+  ],
+  "schema": "kernel.fieldos.connector-contract/v1",
+  "sensitive_operations": "human_approval_required",
+  "untrusted_content_is_not_instruction": true,
+  "version": 1
+}

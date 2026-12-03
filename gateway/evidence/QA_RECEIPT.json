@@ -1,0 +1,67 @@
+{
+  "schema": "kernel-nexus-development-receipt/v4",
+  "date": "2026-11-18",
+  "component": "Execution Nexus Studio v4.1",
+  "scope": "Additive, read-only source observations and operator planning; no authenticated live dispatch or Sites source retirement",
+  "source": "apps/kernel-execution-nexus/studio-v4",
+  "zeroSpend": true,
+  "testEvidence": {
+    "python": {
+      "result": "PASS",
+      "count": 53,
+      "command": "PYTHONPATH=. python -m unittest discover -s tests -p test_*.py -q"
+    },
+    "javascript": {
+      "result": "PASS",
+      "command": "node --check assets/app.js; node tests/test_legacy_migration.js",
+      "assertions": 23
+    },
+    "chromium": {
+      "result": "PASS",
+      "viewport": [
+        "1440x920",
+        "393x852"
+      ],
+      "errors": 0,
+      "note": "inline executable identical UI assets in headless Chromium due localhost fetch policy; PWA offline fetch and Android WebView unverified"
+    },
+    "offsite": {
+      "result": "PASS",
+      "host": "DESKTOP-3TVBVAN",
+      "scope": "v3 parent test suite only",
+      "count": 15
+    },
+    "offsiteV4": {
+      "result": "FAIL_FIRST_ATTEMPT",
+      "sourceSha": "f24324e40f69555ffbcfff1d56de854f8b28da25",
+      "reason": "Windows gateway HTTP request timeout under concurrent Gradle workload; Playwright browser dependency imported into backend discovery",
+      "mitigation": "HTTP test read deadline 30s; UI Playwright import optional, browser acceptance isolated",
+      "retest": "PENDING"
+    },
+    "androidPredecessor": {
+      "result": "BUILT_DEBUG_ONLY",
+      "sourceSha": "f24324e40f69555ffbcfff1d56de854f8b28da25",
+      "apkSizeBytes": 948660,
+      "sha256": "b4434a6d3a0de315e0abda72e5c656ab9d5b52ba85d4995cc39881e148a120d4",
+      "builder": "DESKTOP-3TVBVAN",
+      "newRevisionAccepted": false,
+      "deviceQa": "UNVERIFIED"
+    }
+  },
+  "inventory": {
+    "sitesCandidates": 18,
+    "sourceReviewed": 3,
+    "toolBlueprints": 28,
+    "plannedUpgrades": 50,
+    "sourceObservations": 20
+  },
+  "gates": {
+    "production": "HELD",
+    "independentReview": "UNVERIFIED",
+    "androidBuild": "PREDECESSOR_DEBUG_ONLY_CURRENT_HEAD_PENDING",
+    "androidDeviceQA": "UNVERIFIED",
+    "siteMigration": "UNVERIFIED",
+    "writerLease": "UNVERIFIED",
+    "commercialCompliance": "UNVERIFIED"
+  }
+}

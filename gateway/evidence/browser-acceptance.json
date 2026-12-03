@@ -1,0 +1,20 @@
+{
+  "desktop": {
+    "siteCandidates": 18,
+    "toolBlueprints": 28,
+    "observations": 20,
+    "starterJobs": 8,
+    "operatorJobCreated": true,
+    "persistedAfterReload": true,
+    "roadmapTranches": 50,
+    "commandPalette": true,
+    "javascriptErrors": []
+  },
+  "pixel9a": {
+    "mobileTabs": 5,
+    "deviceCards": 7,
+    "menuToggles": true,
+    "horizontalOverflow": false,
+    "javascriptErrors": []
+  }
+}

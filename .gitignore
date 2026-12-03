@@ -1,0 +1,28 @@
+# Live state, secrets, and build outputs — never commit these.
+.local/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.env
+*token*
+*secret*
+*credentials*
+*.key
+*.pem
+# Android build outputs (built offline on the operator host, never committed)
+android/app/build/
+android/build-candidate-receipt.json
+*.apk
+.gradle/
+local.properties
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
