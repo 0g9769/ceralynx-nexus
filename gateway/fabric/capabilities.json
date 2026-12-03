@@ -1,0 +1,93 @@
+{
+  "fabric": "0.1",
+  "message_kinds": [
+    "operator_identity",
+    "heartbeat",
+    "job_assignment",
+    "capability_update",
+    "handover",
+    "review_request",
+    "execution_receipt",
+    "fleet_status",
+    "note"
+  ],
+  "notes": [
+    "The gateway at 127.0.0.1:8768 is the job execution authority; the Fabric is the coordination surface, never a second Nexus.",
+    "The hosted Nexus connector stays a read-only observer; ChatGPT reaches the Fabric through brogan-01 as relay.",
+    "Agent Parley CLI was not found on the ASUS and no callable Agent Parley messaging tool exists in the ChatGPT conversation (2026-12-02); Fabric messaging is the delivery path until that gap closes."
+  ],
+  "operators": [
+    {
+      "capabilities": [
+        "reasoning",
+        "engineering",
+        "review",
+        "rdc-execution",
+        "chatgpt-plugins",
+        "gpt-builder"
+      ],
+      "detail": {
+        "account": "adamfergusson1996@gmail.com",
+        "presence": "relayed by brogan-01; the hosted Nexus connector is read-only, so ChatGPT cannot call the gateway directly",
+        "project": "Muse"
+      },
+      "display_name": "ChatGPT (Muse project)",
+      "id": "chatgpt-01",
+      "kind": "conversational",
+      "role": "concurrent-reasoning-operator",
+      "status": "unknown"
+    },
+    {
+      "capabilities": [
+        "rdc-execution",
+        "gateway-operation",
+        "verification",
+        "relay",
+        "fabric-operation"
+      ],
+      "detail": {
+        "note": "Registers and heartbeats from the ASUS via the Fabric bridge CLI"
+      },
+      "display_name": "Brogan (Muse)",
+      "id": "brogan-01",
+      "kind": "local-agent",
+      "role": "local-systems-operator",
+      "status": "unknown"
+    },
+    {
+      "capabilities": [
+        "fieldos",
+        "autoceralynx",
+        "interoperability",
+        "dispatch-execution"
+      ],
+      "detail": {
+        "host": "DESKTOP-3TVBVAN",
+        "note": "Presence follows the FieldOS worker heartbeat",
+        "worker_id": "asus-3tv"
+      },
+      "display_name": "AutoCERALYNX (FieldOS factory)",
+      "id": "autoceralynx-01",
+      "kind": "local-worker",
+      "role": "commercial-factory-operator",
+      "status": "unknown"
+    },
+    {
+      "capabilities": [
+        "inference",
+        "classification",
+        "health-monitoring"
+      ],
+      "detail": {
+        "note": "No local model operator is running yet; status unknown until one registers"
+      },
+      "display_name": "Local models (on-device inference)",
+      "id": "local-models-01",
+      "kind": "local-model",
+      "role": "on-device-inference-operator",
+      "status": "unknown"
+    }
+  ],
+  "policy": "ZERO_SPEND",
+  "schema": "kernel-operator-fabric/v0.1"
+}

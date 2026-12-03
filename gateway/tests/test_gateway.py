@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import contextlib
@@ -16,7 +17,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from nexus_gateway import GateError, Handler, WorkspaceStore, ServiceContext, digest, validate_state, ALLOWED_ASSETS
+from nexus_gateway import GateError, Handler, WorkspaceStore, ServiceContext, digest, validate_state, validate_operator, validate_fabric_message, validate_handover, validate_review, ALLOWED_ASSETS
 
 SEED=json.loads((ROOT/'assets/seed.json').read_text())
 
@@ -228,6 +229,7 @@ class GatewayDispatchStateTests(unittest.TestCase):
         worker = self.store.heartbeat_worker("worker-1", 4096, "BUSY")
         self.assertEqual(worker["available_memory_mb"], 4096)
         self.assertEqual(worker["status"], "BUSY")
+
         self.assertEqual(len(self.store.eligible_workers()), 1)
     def test_stale_worker_is_ineligible(self):
         self.store.register_worker(worker_payload())
@@ -269,6 +271,133 @@ class GatewayDispatchStateTests(unittest.TestCase):
         state = dispatch_state(self.store)
         self.assertNotIn("NO_ELIGIBLE_WORKER", state["blockers"])
         self.assertIn("NO_READY_JOB", state["blockers"])
+    def test_requeue_accepted_row_clears_fields(self):
+        with contextlib.closing(sqlite3.connect(self.store.path)) as db:
+            db.execute("INSERT INTO dispatch_jobs(job_id,gate,handler,priority,deps,status,attempts,result_sha,error,lease_until,owner,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       ("r-job", "G3", "packs", 1, "[]", "ACCEPTED", 1, "c" * 64, "old error", 9999999999.0, "owner-1", "gateway", "2026-12-01T00:00:00+00:00"))
+            db.commit()
+        job = self.store.requeue_job("r-job")
+        self.assertEqual(job["status"], "READY")
+        self.assertIsNone(job["lease_until"])
+        self.assertIsNone(job["owner"])
+        self.assertIsNone(job["result_sha"])
+        self.assertIsNone(job["error"])
+        self.assertEqual(job["source"], "gateway")
+        self.assertEqual(self.store.verify_dispatch(), {"integrity": "PASS", "events": 1})
+        with contextlib.closing(sqlite3.connect(self.store.path)) as db:
+            row = db.execute("SELECT action FROM dispatch_events WHERE job_id='r-job'").fetchone()
+        self.assertEqual(row[0], "requeued")
+    def test_requeue_running_row_raises(self):
+        with contextlib.closing(sqlite3.connect(self.store.path)) as db:
+            db.execute("INSERT INTO dispatch_jobs(job_id,gate,handler,priority,deps,status,attempts,result_sha,error,lease_until,owner,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       ("r-job", "G3", "packs", 1, "[]", "RUNNING", 1, None, None, 9999999999.0, "owner-1", "gateway", "2026-12-01T00:00:00+00:00"))
+            db.commit()
+        with self.assertRaises(GateError):
+            self.store.requeue_job("r-job")
+    def test_requeue_unknown_returns_none(self):
+        self.assertIsNone(self.store.requeue_job("ghost"))
+
+
+def operator_payload(operator_id="brogan-01"):
+    return {"id": operator_id, "display_name": "Brogan", "role": "local-systems-operator",
+            "kind": "local-agent", "capabilities": ["rdc-execution", "verification"],
+            "status": "online", "detail": {"note": "test operator"}}
+
+
+class GatewayFabricStateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = WorkspaceStore(Path(self.tmp.name) / 'db.sqlite3')
+    def tearDown(self): self.tmp.cleanup()
+    def test_register_and_list_operators(self):
+        operator = self.store.register_operator(operator_payload())
+        self.assertEqual(operator["id"], "brogan-01")
+        self.assertEqual(operator["capabilities"], ["rdc-execution", "verification"])
+        self.assertEqual([o["id"] for o in self.store.list_operators()], ["brogan-01"])
+    def test_register_rejects_bad_operator(self):
+        bad = operator_payload(); bad["id"] = "bad id!"
+        with self.assertRaises(GateError): self.store.register_operator(bad)
+        bad = operator_payload(); bad["status"] = "FLYING"
+        with self.assertRaises(GateError): self.store.register_operator(bad)
+        bad = operator_payload(); bad["capabilities"] = ["x"] * 101
+        with self.assertRaises(GateError): self.store.register_operator(bad)
+        bad = operator_payload(); bad["detail"] = {"password": "abc"}
+        with self.assertRaises(GateError): self.store.register_operator(bad)
+    def test_heartbeat_unknown_returns_none(self):
+        self.assertIsNone(self.store.operator_heartbeat("ghost"))
+    def test_heartbeat_updates_status_and_freshness(self):
+        self.store.register_operator(operator_payload())
+        operator = self.store.operator_heartbeat("brogan-01", "offline")
+        self.assertEqual(operator["status"], "offline")
+        self.assertTrue(self.store.operator_presence()[0]["fresh"])
+    def test_stale_operator_is_not_fresh(self):
+        self.store.register_operator(operator_payload())
+        stale = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+        with contextlib.closing(sqlite3.connect(self.store.path)) as db:
+            db.execute("UPDATE fabric_operators SET last_seen=?", (stale,)); db.commit()
+        self.assertFalse(self.store.operator_presence()[0]["fresh"])
+    def test_send_message_roundtrip_and_ledger_verify(self):
+        self.store.register_operator(operator_payload("brogan-01"))
+        self.store.register_operator(operator_payload("chatgpt-01"))
+        message = self.store.send_fabric_message({"kind": "note", "sender": "brogan-01", "recipient": "chatgpt-01", "subject": "hello", "body": {"text": "hi"}})
+        self.assertEqual(message["kind"], "note")
+        self.assertEqual(message["status"], "delivered")
+        self.assertEqual([m["message_id"] for m in self.store.list_fabric_messages()], [message["message_id"]])
+        self.assertEqual([m["message_id"] for m in self.store.list_fabric_messages(kind="handover")], [])
+        self.assertEqual(self.store.verify_fabric(), {"integrity": "PASS", "events": 1})
+    def test_send_message_rejects_bad_kind(self):
+        self.store.register_operator(operator_payload())
+        with self.assertRaises(GateError):
+            self.store.send_fabric_message({"kind": "teleport", "sender": "brogan-01", "recipient": "nexus", "body": {}})
+    def test_send_message_rejects_unknown_actor(self):
+        self.store.register_operator(operator_payload())
+        self.assertIsNone(self.store.send_fabric_message({"kind": "note", "sender": "brogan-01", "recipient": "ghost", "body": {}}))
+    def test_send_message_rejects_credential_key(self):
+        self.store.register_operator(operator_payload())
+        with self.assertRaises(GateError):
+            self.store.send_fabric_message({"kind": "note", "sender": "brogan-01", "recipient": "nexus", "body": {"password": "x"}})
+    def test_tamper_message_detection(self):
+        self.store.register_operator(operator_payload())
+        self.store.send_fabric_message({"kind": "note", "sender": "brogan-01", "recipient": "nexus", "body": {}})
+        with contextlib.closing(sqlite3.connect(self.store.path)) as db:
+            db.execute("UPDATE fabric_messages SET event_hash=?", ('0' * 64,)); db.commit()
+        self.assertEqual(self.store.verify_fabric()["integrity"], "FAIL")
+    def test_handover_create_get_and_ledger(self):
+        self.store.register_operator(operator_payload("brogan-01"))
+        handover = self.store.create_handover({"sender": "brogan-01", "recipient": "nexus", "context": "kof-001", "summary": "Fleet status report", "open_items": ["S21 unreachable"], "evidence_refs": ["fabric:ledger:1"], "body": {"devices": 5}})
+        self.assertEqual(handover["status"], "open")
+        self.assertEqual(handover["open_items"], ["S21 unreachable"])
+        self.assertEqual(self.store.get_handover(handover["handover_id"])["summary"], "Fleet status report")
+        self.assertEqual(len(self.store.list_handovers(status="open")), 1)
+        self.assertEqual(self.store.verify_fabric(), {"integrity": "PASS", "events": 1})
+        self.assertEqual(self.store.list_fabric_messages(kind="handover")[0]["body"]["handover_id"], handover["handover_id"])
+    def test_handover_rejects_unknown_actor(self):
+        self.store.register_operator(operator_payload())
+        self.assertIsNone(self.store.create_handover({"sender": "brogan-01", "recipient": "ghost", "summary": "x"}))
+    def test_review_create_resolve_and_ledger(self):
+        self.store.register_operator(operator_payload("brogan-01"))
+        self.store.register_operator(operator_payload("chatgpt-01"))
+        review = self.store.create_review({"requester": "brogan-01", "reviewer": "chatgpt-01", "subject": "Review the Fabric", "detail": "Is the ledger sound?"})
+        self.assertEqual(review["status"], "open")
+        resolved = self.store.resolve_review(review["review_id"], "Ledger is sound.")
+        self.assertEqual(resolved["status"], "closed")
+        self.assertEqual(resolved["resolution"], "Ledger is sound.")
+        self.assertEqual(self.store.list_reviews(status="open"), [])
+        self.assertEqual(self.store.verify_fabric(), {"integrity": "PASS", "events": 2})
+    def test_resolve_closed_review_raises(self):
+        self.store.register_operator(operator_payload("brogan-01"))
+        self.store.register_operator(operator_payload("chatgpt-01"))
+        review = self.store.create_review({"requester": "brogan-01", "reviewer": "chatgpt-01", "subject": "s", "detail": "d"})
+        self.store.resolve_review(review["review_id"], "done")
+        with self.assertRaises(GateError):
+            self.store.resolve_review(review["review_id"], "again")
+    def test_fabric_ledger_counts(self):
+        self.store.register_operator(operator_payload("brogan-01"))
+        self.store.send_fabric_message({"kind": "note", "sender": "brogan-01", "recipient": "nexus", "body": {}})
+        ledger = self.store.fabric_ledger()
+        self.assertEqual(ledger["operators"], 1)
+        self.assertEqual(ledger["messages"], 1)
+        self.assertEqual(ledger["verification"], {"integrity": "PASS", "events": 1})
 
 
 class GatewayWorkerHttpTests(GatewayHttpTests):
@@ -387,6 +516,97 @@ class GatewayDispatchHttpTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertFalse(res['dispatchAuthorized'])
         self.assertIn('NO_READY_JOB', res['dispatch']['blockers'])
+    def test_12_requeue_accepted_row_works(self):
+        code, res = self.http('POST', '/api/v1/jobs/ready-b/requeue', '{}', {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res['requeued'])
+        self.assertEqual(res['job']['status'], 'READY')
+        self.assertIsNone(res['job']['lease_until'])
+        self.assertIsNone(res['job']['owner'])
+        self.assertIsNone(res['job']['result_sha'])
+        self.assertIsNone(res['job']['error'])
+        store = self.service.RequestHandlerClass.ctx.store
+        self.assertEqual(store.verify_dispatch()['integrity'], 'PASS')
+        with contextlib.closing(sqlite3.connect(store.path)) as db:
+            row = db.execute("SELECT action FROM dispatch_events WHERE job_id='ready-b' AND action='requeued'").fetchone()
+        self.assertIsNotNone(row)
+    def test_13_requeue_running_row_409(self):
+        code, res = self.http('POST', '/api/v1/jobs/ready-a/requeue', '{}', {'Content-Type': 'application/json'})
+        self.assertEqual(code, 409)
+    def test_14_requeue_unknown_job_404(self):
+        code, res = self.http('POST', '/api/v1/jobs/nope/requeue', '{}', {'Content-Type': 'application/json'})
+        self.assertEqual(code, 404)
+    def test_15_requeue_wrong_bearer_401(self):
+        code, res = self.http('POST', '/api/v1/jobs/ready-b/requeue', '{}', {'Content-Type': 'application/json', 'Authorization': 'Bearer wrong-token'})
+        self.assertEqual(code, 401)
+
+
+class GatewayFabricHttpTests(GatewayHttpTests):
+    def test_fabric_register_roundtrip(self):
+        code, res = self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-1")), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res["registered"])
+        code, res = self.http('GET', '/api/v1/fabric/operators')
+        self.assertEqual(code, 200)
+        self.assertIn("http-op-1", [o["id"] for o in res["operators"]])
+        op = next(o for o in res["operators"] if o["id"] == "http-op-1")
+        self.assertTrue(op["fresh"])
+    def test_fabric_register_rejects_bad_status(self):
+        bad = operator_payload("http-op-bad"); bad["status"] = "FLYING"
+        code, res = self.http('POST', '/api/v1/fabric/operators/register', json.dumps(bad), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 422)
+    def test_fabric_heartbeat_unknown_404(self):
+        code, res = self.http('POST', '/api/v1/fabric/operators/heartbeat', json.dumps({"id": "ghost", "status": "online"}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 404)
+    def test_fabric_heartbeat_roundtrip(self):
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-2")), {'Content-Type': 'application/json'})
+        code, res = self.http('POST', '/api/v1/fabric/operators/heartbeat', json.dumps({"id": "http-op-2", "status": "offline"}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res["heartbeat"])
+        self.assertEqual(res["operator"]["status"], "offline")
+    def test_fabric_message_send_and_list(self):
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-3")), {'Content-Type': 'application/json'})
+        code, res = self.http('POST', '/api/v1/fabric/messages', json.dumps({"kind": "note", "sender": "http-op-3", "recipient": "nexus", "subject": "hi", "body": {"text": "hello"}}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res["sent"])
+        code, res = self.http('GET', '/api/v1/fabric/messages?kind=note')
+        self.assertEqual(code, 200)
+        self.assertEqual(len(res["messages"]), 1)
+        self.assertEqual(res["messages"][0]["subject"], "hi")
+    def test_fabric_message_unknown_actor_404(self):
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-4")), {'Content-Type': 'application/json'})
+        code, res = self.http('POST', '/api/v1/fabric/messages', json.dumps({"kind": "note", "sender": "http-op-4", "recipient": "ghost", "body": {}}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 404)
+    def test_fabric_handover_roundtrip(self):
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-5")), {'Content-Type': 'application/json'})
+        code, res = self.http('POST', '/api/v1/fabric/handovers', json.dumps({"sender": "http-op-5", "recipient": "nexus", "context": "test", "summary": "Test handover", "open_items": [], "evidence_refs": [], "body": {}}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        handover_id = res["handover"]["handover_id"]
+        code, res = self.http('GET', f'/api/v1/fabric/handovers/{handover_id}')
+        self.assertEqual(code, 200)
+        self.assertEqual(res["handover"]["summary"], "Test handover")
+        code, res = self.http('GET', '/api/v1/fabric/ledger')
+        self.assertEqual(code, 200)
+        self.assertEqual(res["handovers"], 1)
+        self.assertEqual(res["verification"]["integrity"], "PASS")
+    def test_fabric_review_roundtrip_and_resolve(self):
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-6")), {'Content-Type': 'application/json'})
+        self.http('POST', '/api/v1/fabric/operators/register', json.dumps(operator_payload("http-op-7")), {'Content-Type': 'application/json'})
+        code, res = self.http('POST', '/api/v1/fabric/reviews', json.dumps({"requester": "http-op-6", "reviewer": "http-op-7", "subject": "Please review", "detail": "Check this."}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        review_id = res["review"]["review_id"]
+        code, res = self.http('GET', '/api/v1/fabric/reviews?status=open')
+        self.assertEqual(code, 200)
+        self.assertEqual(len(res["reviews"]), 1)
+        code, res = self.http('POST', f'/api/v1/fabric/reviews/{review_id}/resolve', json.dumps({"resolution": "Reviewed: fine."}), {'Content-Type': 'application/json'})
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res["resolved"])
+        self.assertEqual(res["review"]["status"], "closed")
+        code, res = self.http('GET', '/api/v1/fabric/reviews?status=open')
+        self.assertEqual(res["reviews"], [])
+    def test_fabric_unauthorized_401(self):
+        code, res = self.http('GET', '/api/v1/fabric/ledger', headers={'Authorization': 'Bearer wrong'})
+        self.assertEqual(code, 401)
 
 
 if __name__=='__main__':unittest.main()

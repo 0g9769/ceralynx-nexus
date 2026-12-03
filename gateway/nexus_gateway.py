@@ -1,8 +1,16 @@
+
 """KERNEL+ Nexus v4 local-only operator data gateway.
 
 ZERO_SPEND stdlib SQLite service: explicit bearer session, optimistic revisions,
 immutable local receipts, no remote fleet dispatch, no outbound network calls.
 Not a multi-tenant production service or an authority to control devices.
+
+Operator Fabric v0.1: a shared operator registry (registration, presence,
+capability manifests), a hash-chained message ledger (operator identity,
+heartbeat, job assignment, capability update, handover, review request,
+execution receipt, fleet status), handover packets and review requests.
+The gateway stays the job execution authority; the Fabric is the
+coordination surface, never a second Nexus.
 """
 from __future__ import annotations
 
@@ -32,6 +40,13 @@ HERE = Path(__file__).resolve().parent
 MAX_BODY = 2 * 1024 * 1024
 WORKER_FRESH_SECONDS = 1800  # Two worker cycles (900s each); older heartbeats are stale.
 DISPATCH_LEASE_SECONDS = 1800  # 30 minutes: the worker loop cadence is 900s, so the lease must cover a full cadence plus execution time.
+FABRIC_OPERATOR_FRESH_SECONDS = 3600  # Conversational operators check in far less often than the 900s worker loop.
+FABRIC_OPERATOR_STATUSES = {"online", "offline", "unknown"}
+FABRIC_SYSTEM_ACTORS = {"nexus"}  # The gateway itself as a message/handover/review endpoint.
+FABRIC_MESSAGE_KINDS = {
+    "operator_identity", "heartbeat", "job_assignment", "capability_update",
+    "handover", "review_request", "execution_receipt", "fleet_status", "note",
+}
 ALLOWED_ASSETS = {
     "/", "/index.html", "/manifest.webmanifest", "/sw.js",
     "/assets/nexus.css", "/assets/app.js", "/assets/seed.js", "/assets/migration.js",
@@ -132,6 +147,116 @@ def validate_worker(payload: object) -> dict:
             "capabilities": caps, "available_memory_mb": mem, "pid": pid}
 
 
+def _reject_forbidden_keys(obj: dict, what: str) -> None:
+    """Reject credential or authority-claim keys in Fabric payloads."""
+    for key in obj:
+        k = key.lower() if isinstance(key, str) else ""
+        if k in {"password", "secret", "access_token", "refresh_token", "private_key", "authorization", "apikey", "api_key", "bearer_token"}:
+            raise GateError(f"Credentials cannot be stored in {what}")
+        if k in {"dispatchauthorized", "executeauthorised", "retirementapproved", "contactauthorised"} and obj[key] is True:
+            raise GateError(f"{what} cannot grant external authority")
+
+
+def validate_operator(payload: object) -> dict:
+    """Validate an operator registration payload; raises GateError on bad input."""
+    if not isinstance(payload, dict):
+        raise GateError("Operator payload must be an object")
+    operator_id = payload.get("id")
+    if (not isinstance(operator_id, str) or not operator_id or len(operator_id) > 80
+            or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for ch in operator_id)):
+        raise GateError("Invalid operator id")
+    display_name = payload.get("display_name", operator_id)
+    if not isinstance(display_name, str) or not 1 <= len(display_name) <= 80:
+        raise GateError("Invalid operator display_name")
+    role = payload.get("role")
+    if not isinstance(role, str) or not 1 <= len(role) <= 80:
+        raise GateError("Invalid operator role")
+    kind = payload.get("kind")
+    if not isinstance(kind, str) or not 1 <= len(kind) <= 80:
+        raise GateError("Invalid operator kind")
+    caps = payload.get("capabilities", [])
+    if (not isinstance(caps, list) or len(caps) > 100
+            or any(not isinstance(c, str) or not 1 <= len(c) <= 80 for c in caps)):
+        raise GateError("Invalid operator capabilities")
+    status = payload.get("status", "unknown")
+    if status not in FABRIC_OPERATOR_STATUSES:
+        raise GateError("Invalid operator status")
+    detail = payload.get("detail", {})
+    if not isinstance(detail, dict) or len(stable_json(detail)) > 16 * 1024:
+        raise GateError("Invalid operator detail")
+    _reject_forbidden_keys(detail, "Operator detail")
+    return {"id": operator_id, "display_name": display_name, "role": role, "kind": kind,
+            "capabilities": caps, "status": status, "detail": detail}
+
+
+def _validate_fabric_actor(value: object, label: str) -> str:
+    if not isinstance(value, str) or not value or len(value) > 80:
+        raise GateError(f"Invalid fabric {label}")
+    return value
+
+
+def validate_fabric_message(payload: object) -> dict:
+    """Validate a Fabric message payload; raises GateError on bad input."""
+    if not isinstance(payload, dict):
+        raise GateError("Fabric message must be an object")
+    kind = payload.get("kind")
+    if kind not in FABRIC_MESSAGE_KINDS:
+        raise GateError("Invalid fabric message kind")
+    sender = _validate_fabric_actor(payload.get("sender"), "sender")
+    recipient = _validate_fabric_actor(payload.get("recipient"), "recipient")
+    subject = payload.get("subject", "")
+    if not isinstance(subject, str) or len(subject) > 200:
+        raise GateError("Invalid fabric message subject")
+    body = payload.get("body", {})
+    if not isinstance(body, dict) or len(stable_json(body)) > 100 * 1024:
+        raise GateError("Invalid fabric message body")
+    _reject_forbidden_keys(body, "Fabric message body")
+    return {"kind": kind, "sender": sender, "recipient": recipient, "subject": subject, "body": body}
+
+
+def validate_handover(payload: object) -> dict:
+    """Validate a handover packet payload; raises GateError on bad input."""
+    if not isinstance(payload, dict):
+        raise GateError("Handover must be an object")
+    sender = _validate_fabric_actor(payload.get("sender"), "sender")
+    recipient = _validate_fabric_actor(payload.get("recipient"), "recipient")
+    context = payload.get("context", "")
+    if not isinstance(context, str) or len(context) > 200:
+        raise GateError("Invalid handover context")
+    summary = payload.get("summary")
+    if not isinstance(summary, str) or not 1 <= len(summary) <= 2000:
+        raise GateError("Invalid handover summary")
+    open_items = payload.get("open_items", [])
+    if (not isinstance(open_items, list) or len(open_items) > 100
+            or any(not isinstance(i, str) or not 1 <= len(i) <= 200 for i in open_items)):
+        raise GateError("Invalid handover open_items")
+    evidence_refs = payload.get("evidence_refs", [])
+    if (not isinstance(evidence_refs, list) or len(evidence_refs) > 100
+            or any(not isinstance(e, str) or not 1 <= len(e) <= 200 for e in evidence_refs)):
+        raise GateError("Invalid handover evidence_refs")
+    body = payload.get("body", {})
+    if not isinstance(body, dict) or len(stable_json(body)) > 100 * 1024:
+        raise GateError("Invalid handover body")
+    _reject_forbidden_keys(body, "Handover body")
+    return {"sender": sender, "recipient": recipient, "context": context, "summary": summary,
+            "open_items": open_items, "evidence_refs": evidence_refs, "body": body}
+
+
+def validate_review(payload: object) -> dict:
+    """Validate a review-request payload; raises GateError on bad input."""
+    if not isinstance(payload, dict):
+        raise GateError("Review request must be an object")
+    requester = _validate_fabric_actor(payload.get("requester"), "requester")
+    reviewer = _validate_fabric_actor(payload.get("reviewer"), "reviewer")
+    subject = payload.get("subject")
+    if not isinstance(subject, str) or not 1 <= len(subject) <= 200:
+        raise GateError("Invalid review subject")
+    detail = payload.get("detail", "")
+    if not isinstance(detail, str) or len(detail) > 4000:
+        raise GateError("Invalid review detail")
+    return {"requester": requester, "reviewer": reviewer, "subject": subject, "detail": detail}
+
+
 class WorkspaceStore:
     """Durable SQLite store with CAS writes and separate local receipt chain."""
 
@@ -170,6 +295,29 @@ class WorkspaceStore:
                     at TEXT NOT NULL, job_id TEXT, worker_id TEXT,
                     action TEXT NOT NULL, detail TEXT NOT NULL,
                     prior_hash TEXT NOT NULL, event_hash TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS fabric_operators (
+                    id TEXT PRIMARY KEY, display_name TEXT NOT NULL, role TEXT NOT NULL,
+                    kind TEXT NOT NULL, capabilities TEXT NOT NULL, status TEXT NOT NULL,
+                    detail TEXT NOT NULL, last_seen TEXT NOT NULL, registered_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS fabric_messages (
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    message_id TEXT NOT NULL UNIQUE, at TEXT NOT NULL, kind TEXT NOT NULL,
+                    sender TEXT NOT NULL, recipient TEXT NOT NULL, subject TEXT NOT NULL,
+                    body TEXT NOT NULL, status TEXT NOT NULL,
+                    prior_hash TEXT NOT NULL, event_hash TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS fabric_handovers (
+                    handover_id TEXT PRIMARY KEY, at TEXT NOT NULL, sender TEXT NOT NULL,
+                    recipient TEXT NOT NULL, context TEXT NOT NULL, summary TEXT NOT NULL,
+                    open_items TEXT NOT NULL, evidence_refs TEXT NOT NULL, status TEXT NOT NULL,
+                    body TEXT NOT NULL, updated TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS fabric_reviews (
+                    review_id TEXT PRIMARY KEY, at TEXT NOT NULL, requester TEXT NOT NULL,
+                    reviewer TEXT NOT NULL, subject TEXT NOT NULL, detail TEXT NOT NULL,
+                    status TEXT NOT NULL, resolution TEXT, resolved_at TEXT
                 );
             """)
 
@@ -416,6 +564,28 @@ class WorkspaceStore:
         self.dispatch_event(job_id, owner, "dispatched", f"lease {DISPATCH_LEASE_SECONDS}s")
         return self.get_dispatch_job(job_id)
 
+    def requeue_job(self, job_id: str) -> dict | None:
+        """Operator requeue: return an ACCEPTED job to READY for a fresh
+        dispatch cycle. Deliberate operator action only, never automatic.
+        Clears the lease, owner, result hash and error, and takes gateway
+        ownership so the runtime mirror sync never overwrites the READY
+        row. Returns None for an unknown job; raises GateError for any
+        non-ACCEPTED row. The sync rule is unchanged: gateway-owned and
+        RUNNING rows are never clobbered by the runtime mirror.
+        """
+        with self._lock, self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            job = db.execute("SELECT * FROM dispatch_jobs WHERE job_id=?", (job_id,)).fetchone()
+            if job is None:
+                return None
+            if job["status"] != "ACCEPTED":
+                raise GateError(f"Job not ACCEPTED, found {job['status']}")
+            db.execute("UPDATE dispatch_jobs SET status='READY',lease_until=NULL,owner=NULL,result_sha=NULL,error=NULL,source='gateway',updated=? WHERE job_id=? AND status='ACCEPTED'",
+                       (iso_utc(), job_id))
+            db.commit()
+        self.dispatch_event(job_id, None, "requeued", "operator requeue")
+        return self.get_dispatch_job(job_id)
+
     def claim_next(self, worker_id: str) -> dict | None:
         """Atomic worker-pull claim: the named eligible worker takes the next
         READY job (priority order) whose deps are ACCEPTED. Same BEGIN
@@ -493,6 +663,249 @@ class WorkspaceStore:
             final_owner = job["owner"]
         self.dispatch_event(job_id, final_owner, "receipt", status)
         return self.get_dispatch_job(job_id)
+
+    # -- Operator Fabric v0.1 -------------------------------------------------
+    # Shared operator registry, presence, capability manifests, a hash-chained
+    # message ledger (the Evidence Ledger), handover packets and review
+    # requests. The Fabric coordinates operators; it never dispatches jobs —
+    # dispatch stays with dispatch_job / claim_next / receipt_job above.
+
+    def register_operator(self, payload: object) -> dict:
+        operator = validate_operator(payload)
+        now = iso_utc()
+        with self._lock, self._open() as db:
+            db.execute("INSERT INTO fabric_operators(id,display_name,role,kind,capabilities,status,detail,last_seen,registered_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,role=excluded.role,kind=excluded.kind,capabilities=excluded.capabilities,status=excluded.status,detail=excluded.detail,last_seen=excluded.last_seen",
+                       (operator["id"], operator["display_name"], operator["role"], operator["kind"], stable_json(operator["capabilities"]), operator["status"], stable_json(operator["detail"]), now, now))
+            db.commit()
+        return self.get_operator(operator["id"])
+
+    def get_operator(self, operator_id: str) -> dict | None:
+        with self._open() as db:
+            row = db.execute("SELECT * FROM fabric_operators WHERE id=?", (operator_id,)).fetchone()
+            return self._operator_dict(row) if row else None
+
+    @staticmethod
+    def _operator_dict(row) -> dict:
+        operator = dict(row)
+        operator["capabilities"] = json.loads(operator["capabilities"])
+        operator["detail"] = json.loads(operator["detail"])
+        return operator
+
+    def operator_heartbeat(self, operator_id: str, status: str | None = None, capabilities: list | None = None) -> dict | None:
+        if status is not None and status not in FABRIC_OPERATOR_STATUSES:
+            raise GateError("Invalid operator status")
+        if capabilities is not None and (not isinstance(capabilities, list) or len(capabilities) > 100
+                or any(not isinstance(c, str) or not 1 <= len(c) <= 80 for c in capabilities)):
+            raise GateError("Invalid operator capabilities")
+        now = iso_utc()
+        with self._lock, self._open() as db:
+            row = db.execute("SELECT * FROM fabric_operators WHERE id=?", (operator_id,)).fetchone()
+            if row is None:
+                return None
+            db.execute("UPDATE fabric_operators SET last_seen=? WHERE id=?", (now, operator_id))
+            if status is not None:
+                db.execute("UPDATE fabric_operators SET status=? WHERE id=?", (status, operator_id))
+            if capabilities is not None:
+                db.execute("UPDATE fabric_operators SET capabilities=? WHERE id=?", (stable_json(capabilities), operator_id))
+            db.commit()
+        return self.get_operator(operator_id)
+
+    def list_operators(self) -> list[dict]:
+        with self._open() as db:
+            rows = db.execute("SELECT * FROM fabric_operators ORDER BY id").fetchall()
+            return [self._operator_dict(row) for row in rows]
+
+    def operator_presence(self) -> list[dict]:
+        """Registered operators with a freshness flag. Conversational operators
+        check in far less often than the 900s worker loop, so the window is 3600s."""
+        now = datetime.now(timezone.utc)
+        out = []
+        for operator in self.list_operators():
+            seen = datetime.fromisoformat(operator["last_seen"])
+            operator["fresh"] = (now - seen).total_seconds() <= FABRIC_OPERATOR_FRESH_SECONDS
+            out.append(operator)
+        return out
+
+    def _append_fabric_message(self, db, kind, sender, recipient, subject, body) -> dict:
+        """Append one hash-chained ledger message inside an open transaction."""
+        updated = iso_utc()
+        old = db.execute("SELECT event_hash FROM fabric_messages ORDER BY seq DESC LIMIT 1").fetchone()
+        prior = old["event_hash"] if old else "0" * 64
+        message_id = "msg-" + secrets.token_hex(8)
+        event = {"at": updated, "message_id": message_id, "kind": kind, "sender": sender,
+                 "recipient": recipient, "subject": subject, "body": stable_json(body),
+                 "status": "delivered", "prior_hash": prior}
+        event_hash = digest(event)
+        cur = db.execute("INSERT INTO fabric_messages(message_id,at,kind,sender,recipient,subject,body,status,prior_hash,event_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                         (message_id, updated, kind, sender, recipient, subject, stable_json(body), "delivered", prior, event_hash))
+        return {"seq": cur.lastrowid, "message_id": message_id, "at": updated, "kind": kind,
+                "sender": sender, "recipient": recipient, "subject": subject, "body": body,
+                "status": "delivered", "event_hash": event_hash}
+
+    def send_fabric_message(self, payload: object) -> dict | None:
+        """Append a validated Fabric message to the hash-chained ledger.
+        Returns None when the sender or recipient is not a registered operator
+        (or the system actor 'nexus')."""
+        msg = validate_fabric_message(payload)
+        with self._lock, self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            for actor in (msg["sender"], msg["recipient"]):
+                if actor in FABRIC_SYSTEM_ACTORS:
+                    continue
+                row = db.execute("SELECT id FROM fabric_operators WHERE id=?", (actor,)).fetchone()
+                if row is None:
+                    db.rollback()
+                    return None
+            out = self._append_fabric_message(db, msg["kind"], msg["sender"], msg["recipient"], msg["subject"], msg["body"])
+            db.commit()
+            return out
+
+    def list_fabric_messages(self, kind=None, sender=None, recipient=None, limit=200) -> list[dict]:
+        if type(limit) is not int or not 1 <= limit <= 200:
+            limit = 200
+        with self._open() as db:
+            clauses = []
+            params: list = []
+            for column, value in (("kind", kind), ("sender", sender), ("recipient", recipient)):
+                if value is not None:
+                    clauses.append(f"{column}=?")
+                    params.append(value)
+            where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+            rows = db.execute(f"SELECT * FROM fabric_messages{where} ORDER BY seq DESC LIMIT ?", (*params, limit)).fetchall()
+            return [self._message_dict(row) for row in rows]
+
+    @staticmethod
+    def _message_dict(row) -> dict:
+        message = dict(row)
+        message["body"] = json.loads(message["body"])
+        return message
+
+    def verify_fabric(self) -> dict:
+        with self._lock, self._open() as db:
+            rows = db.execute("SELECT seq,at,message_id,kind,sender,recipient,subject,body,status,prior_hash,event_hash FROM fabric_messages ORDER BY seq").fetchall()
+            prev = "0" * 64
+            for row in rows:
+                entry = dict(row)
+                event = {k: entry[k] for k in ("at", "message_id", "kind", "sender", "recipient", "subject", "body", "status", "prior_hash")}
+                if entry["prior_hash"] != prev or digest(event) != entry["event_hash"]:
+                    return {"integrity": "FAIL", "seq": entry["seq"]}
+                prev = entry["event_hash"]
+            return {"integrity": "PASS", "events": len(rows)}
+
+    def create_handover(self, payload: object) -> dict | None:
+        """Store a handover packet and write it to the Evidence Ledger.
+        Returns None when the sender or recipient is not a registered operator
+        (or the system actor 'nexus')."""
+        handover = validate_handover(payload)
+        handover_id = "handover-" + secrets.token_hex(6)
+        now = iso_utc()
+        with self._lock, self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            for actor in (handover["sender"], handover["recipient"]):
+                if actor in FABRIC_SYSTEM_ACTORS:
+                    continue
+                row = db.execute("SELECT id FROM fabric_operators WHERE id=?", (actor,)).fetchone()
+                if row is None:
+                    db.rollback()
+                    return None
+            db.execute("INSERT INTO fabric_handovers(handover_id,at,sender,recipient,context,summary,open_items,evidence_refs,status,body,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                       (handover_id, now, handover["sender"], handover["recipient"], handover["context"], handover["summary"], stable_json(handover["open_items"]), stable_json(handover["evidence_refs"]), "open", stable_json(handover["body"]), now))
+            self._append_fabric_message(db, "handover", handover["sender"], handover["recipient"],
+                                        f"Handover {handover_id}", {"handover_id": handover_id, "context": handover["context"], "summary": handover["summary"]})
+            db.commit()
+        return self.get_handover(handover_id)
+
+    def get_handover(self, handover_id: str) -> dict | None:
+        with self._open() as db:
+            row = db.execute("SELECT * FROM fabric_handovers WHERE handover_id=?", (handover_id,)).fetchone()
+            return self._handover_dict(row) if row else None
+
+    @staticmethod
+    def _handover_dict(row) -> dict:
+        handover = dict(row)
+        handover["open_items"] = json.loads(handover["open_items"])
+        handover["evidence_refs"] = json.loads(handover["evidence_refs"])
+        handover["body"] = json.loads(handover["body"])
+        return handover
+
+    def list_handovers(self, status: str | None = None) -> list[dict]:
+        with self._open() as db:
+            if status is None:
+                rows = db.execute("SELECT * FROM fabric_handovers ORDER BY at DESC").fetchall()
+            else:
+                rows = db.execute("SELECT * FROM fabric_handovers WHERE status=? ORDER BY at DESC", (status,)).fetchall()
+            return [self._handover_dict(row) for row in rows]
+
+    def create_review(self, payload: object) -> dict | None:
+        """Store a review request and write it to the Evidence Ledger.
+        Returns None when the requester or reviewer is not a registered operator
+        (or the system actor 'nexus')."""
+        review = validate_review(payload)
+        review_id = "review-" + secrets.token_hex(6)
+        now = iso_utc()
+        with self._lock, self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            for actor in (review["requester"], review["reviewer"]):
+                if actor in FABRIC_SYSTEM_ACTORS:
+                    continue
+                row = db.execute("SELECT id FROM fabric_operators WHERE id=?", (actor,)).fetchone()
+                if row is None:
+                    db.rollback()
+                    return None
+            db.execute("INSERT INTO fabric_reviews(review_id,at,requester,reviewer,subject,detail,status,resolution,resolved_at) VALUES(?,?,?,?,?,?,'open',NULL,NULL)",
+                       (review_id, now, review["requester"], review["reviewer"], review["subject"], review["detail"]))
+            self._append_fabric_message(db, "review_request", review["requester"], review["reviewer"],
+                                        f"Review requested {review_id}", {"review_id": review_id, "subject": review["subject"]})
+            db.commit()
+        return self.get_review(review_id)
+
+    def resolve_review(self, review_id: str, resolution: str) -> dict | None:
+        """Close an open review with a resolution and write it to the ledger.
+        Returns None for an unknown review; raises GateError for a bad
+        resolution or a review that is not open."""
+        if not isinstance(resolution, str) or not 1 <= len(resolution) <= 4000:
+            raise GateError("Invalid review resolution")
+        now = iso_utc()
+        with self._lock, self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM fabric_reviews WHERE review_id=?", (review_id,)).fetchone()
+            if row is None:
+                db.rollback()
+                return None
+            if row["status"] != "open":
+                db.rollback()
+                raise GateError(f"Review not open, found {row['status']}")
+            db.execute("UPDATE fabric_reviews SET status='closed',resolution=?,resolved_at=? WHERE review_id=?", (resolution, now, review_id))
+            self._append_fabric_message(db, "review_request", row["reviewer"], row["requester"],
+                                        f"Review resolved {review_id}", {"review_id": review_id, "resolution": resolution})
+            db.commit()
+        return self.get_review(review_id)
+
+    def get_review(self, review_id: str) -> dict | None:
+        with self._open() as db:
+            row = db.execute("SELECT * FROM fabric_reviews WHERE review_id=?", (review_id,)).fetchone()
+            return dict(row) if row else None
+
+    def list_reviews(self, status: str | None = None) -> list[dict]:
+        with self._open() as db:
+            if status is None:
+                rows = db.execute("SELECT * FROM fabric_reviews ORDER BY at DESC").fetchall()
+            else:
+                rows = db.execute("SELECT * FROM fabric_reviews WHERE status=? ORDER BY at DESC", (status,)).fetchall()
+            return [dict(row) for row in rows]
+
+    def fabric_ledger(self) -> dict:
+        """Evidence Ledger summary: hash-chain verification plus counts."""
+        with self._open() as db:
+            operators = db.execute("SELECT COUNT(*) FROM fabric_operators").fetchone()[0]
+            messages = db.execute("SELECT COUNT(*) FROM fabric_messages").fetchone()[0]
+            handovers = db.execute("SELECT COUNT(*) FROM fabric_handovers").fetchone()[0]
+            open_handovers = db.execute("SELECT COUNT(*) FROM fabric_handovers WHERE status='open'").fetchone()[0]
+            reviews = db.execute("SELECT COUNT(*) FROM fabric_reviews").fetchone()[0]
+            open_reviews = db.execute("SELECT COUNT(*) FROM fabric_reviews WHERE status='open'").fetchone()[0]
+        return {"verification": self.verify_fabric(), "operators": operators, "messages": messages,
+                "handovers": handovers, "open_handovers": open_handovers,
+                "reviews": reviews, "open_reviews": open_reviews}
 
 
 def dispatch_state(store: WorkspaceStore, runtime_db: Path | None = None) -> dict:
@@ -599,6 +1012,7 @@ class Handler(BaseHTTPRequestHandler):
                         "policy": "ZERO_SPEND", "dispatchAuthorized": state["dispatchAuthorized"],
                         "dispatch": state,
                         "store": state["store"],
+                        "fabric": self.ctx.store.fabric_ledger(),
                     })
                 elif path == "/api/v1/source-head":
                     if self.ctx.repo is None:
@@ -647,6 +1061,58 @@ class Handler(BaseHTTPRequestHandler):
                         self.ctx.store.sync_jobs_from_runtime(self.ctx.runtime_db)
                         job = self.ctx.store.claim_next(worker_id)
                         self.json_response(200, {"job": job, "status": "claimed" if job else "idle"})
+                elif path == "/api/v1/fabric/operators":
+                    self.json_response(200, {"operators": self.ctx.store.operator_presence()})
+                elif path.startswith("/api/v1/fabric/operators/"):
+                    operator_id = path[len("/api/v1/fabric/operators/"):]
+                    if not operator_id or "/" in operator_id:
+                        self.json_response(404, {"error": "Unknown endpoint"})
+                    else:
+                        operator = self.ctx.store.get_operator(operator_id)
+                        if operator is None:
+                            self.json_response(404, {"error": "Unknown operator"})
+                        else:
+                            self.json_response(200, {"operator": operator})
+                elif path == "/api/v1/fabric/messages":
+                    query = parse_qs(urlparse(self.path).query)
+                    limit_raw = query.get("limit", [None])[0]
+                    try:
+                        limit = int(limit_raw) if limit_raw is not None else 200
+                    except ValueError:
+                        limit = 200
+                    self.json_response(200, {"messages": self.ctx.store.list_fabric_messages(
+                        kind=query.get("kind", [None])[0],
+                        sender=query.get("sender", [None])[0],
+                        recipient=query.get("recipient", [None])[0],
+                        limit=limit)})
+                elif path == "/api/v1/fabric/handovers":
+                    query = parse_qs(urlparse(self.path).query)
+                    self.json_response(200, {"handovers": self.ctx.store.list_handovers(query.get("status", [None])[0])})
+                elif path.startswith("/api/v1/fabric/handovers/"):
+                    handover_id = path[len("/api/v1/fabric/handovers/"):]
+                    if not handover_id or "/" in handover_id:
+                        self.json_response(404, {"error": "Unknown endpoint"})
+                    else:
+                        handover = self.ctx.store.get_handover(handover_id)
+                        if handover is None:
+                            self.json_response(404, {"error": "Unknown handover"})
+                        else:
+                            self.json_response(200, {"handover": handover})
+                elif path == "/api/v1/fabric/reviews":
+                    query = parse_qs(urlparse(self.path).query)
+                    self.json_response(200, {"reviews": self.ctx.store.list_reviews(query.get("status", [None])[0])})
+                elif path.startswith("/api/v1/fabric/reviews/"):
+                    review_id = path[len("/api/v1/fabric/reviews/"):]
+                    if not review_id or "/" in review_id:
+                        self.json_response(404, {"error": "Unknown endpoint"})
+                    else:
+                        review = self.ctx.store.get_review(review_id)
+                        if review is None:
+                            self.json_response(404, {"error": "Unknown review"})
+                        else:
+                            self.json_response(200, {"review": review})
+                elif path == "/api/v1/fabric/ledger":
+                    self.json_response(200, self.ctx.store.fabric_ledger())
                 elif path == "/api/v1/workspace":
                     self.json_response(200, self.ctx.store.read() or {"workspace": None, "revision": 0})
                 elif path == "/api/v1/events":
@@ -773,6 +1239,28 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.json_response(200, {"dispatched": True, "job": job})
             return
+        if path.startswith("/api/v1/jobs/") and path.endswith("/requeue"):
+            job_id = path[len("/api/v1/jobs/"):-len("/requeue")]
+            if not job_id or "/" in job_id:
+                self.json_response(404, {"error": "Unknown endpoint"})
+                return
+            body = self.read_json_body()
+            if body is None:
+                return
+            try:
+                self.ctx.store.sync_jobs_from_runtime(self.ctx.runtime_db)
+                job = self.ctx.store.requeue_job(job_id)
+            except (ValueError, GateError) as e:
+                self.json_response(409, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if job is None:
+                self.json_response(404, {"error": "Unknown job"})
+                return
+            self.json_response(200, {"requeued": True, "job": job})
+            return
         if path.startswith("/api/v1/jobs/") and path.endswith("/receipt"):
             job_id = path[len("/api/v1/jobs/"):-len("/receipt")]
             if not job_id or "/" in job_id:
@@ -793,6 +1281,120 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
                 return
             self.json_response(200, {"receipt": True, "job": job})
+            return
+        if path == "/api/v1/fabric/operators/register":
+            body = self.read_json_body()
+            if body is None:
+                return
+            try:
+                operator = self.ctx.store.register_operator(body)
+            except (ValueError, GateError) as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            self.json_response(200, {"registered": True, "operator": operator})
+            return
+        if path == "/api/v1/fabric/operators/heartbeat":
+            body = self.read_json_body()
+            if body is None:
+                return
+            operator_id = body.get("id") if isinstance(body, dict) else None
+            if not isinstance(operator_id, str) or not operator_id:
+                self.json_response(422, {"error": "Operator id required"})
+                return
+            try:
+                operator = self.ctx.store.operator_heartbeat(
+                    operator_id, body.get("status"), body.get("capabilities"))
+            except (ValueError, GateError) as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if operator is None:
+                self.json_response(404, {"error": "Unknown operator; register first"})
+                return
+            self.json_response(200, {"heartbeat": True, "operator": operator})
+            return
+        if path == "/api/v1/fabric/messages":
+            body = self.read_json_body()
+            if body is None:
+                return
+            try:
+                message = self.ctx.store.send_fabric_message(body)
+            except (ValueError, GateError) as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if message is None:
+                self.json_response(404, {"error": "Unknown fabric actor; register first"})
+                return
+            self.json_response(200, {"sent": True, "message": message})
+            return
+        if path == "/api/v1/fabric/handovers":
+            body = self.read_json_body()
+            if body is None:
+                return
+            try:
+                handover = self.ctx.store.create_handover(body)
+            except (ValueError, GateError) as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if handover is None:
+                self.json_response(404, {"error": "Unknown fabric actor; register first"})
+                return
+            self.json_response(200, {"handover": handover})
+            return
+        if path == "/api/v1/fabric/reviews":
+            body = self.read_json_body()
+            if body is None:
+                return
+            try:
+                review = self.ctx.store.create_review(body)
+            except (ValueError, GateError) as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if review is None:
+                self.json_response(404, {"error": "Unknown fabric actor; register first"})
+                return
+            self.json_response(200, {"review": review})
+            return
+        if path.startswith("/api/v1/fabric/reviews/") and path.endswith("/resolve"):
+            review_id = path[len("/api/v1/fabric/reviews/"):-len("/resolve")]
+            if not review_id or "/" in review_id:
+                self.json_response(404, {"error": "Unknown endpoint"})
+                return
+            body = self.read_json_body()
+            if body is None:
+                return
+            if not isinstance(body, dict):
+                self.json_response(422, {"error": "Resolution payload must be an object"})
+                return
+            try:
+                review = self.ctx.store.resolve_review(review_id, body.get("resolution"))
+            except GateError as e:
+                self.json_response(409 if "not open" in str(e) else 422, {"error": str(e)})
+                return
+            except ValueError as e:
+                self.json_response(422, {"error": str(e)})
+                return
+            except sqlite3.Error:
+                self.json_response(500, {"error": "Local persistence failed; inspect server logs"})
+                return
+            if review is None:
+                self.json_response(404, {"error": "Unknown review"})
+                return
+            self.json_response(200, {"resolved": True, "review": review})
             return
         self.json_response(404, {"error": "Unknown endpoint"})
 

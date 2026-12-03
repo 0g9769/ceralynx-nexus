@@ -1,8 +1,30 @@
-# KERNEL+ Nexus v1 — local dispatch control plane
+# KERNEL+ Nexus v1.1 — local dispatch control plane
 
 Offline, fail-closed job dispatch for KERNEL+ infrastructure. Zero spend:
 Python standard library only, SQLite, existing local hardware, no paid
 service, no hosted dependency, no outbound network calls.
+
+## v1.1 (3 Dec 2026) — KERNEL Operator Fabric v0.1
+
+v1.1 syncs the repo to the live ASUS gateway. The Fabric is a
+coordination surface only — the gateway stays the job execution
+authority; the Fabric never dispatches. New in v1.1:
+
+- **Operator Fabric** (`gateway/fabric_bridge.py`,
+  `gateway/fabric/capabilities.json`, `gateway/fabric/offline-gaps.md`):
+  operator registry + heartbeat, hash-chained message ledger, handover
+  packets, review requests. Validators actively reject credential keys
+  and authority-claim keys set `true` (fail-closed, as in v1).
+- **Gateway requeue endpoint**: `POST /api/v1/jobs/{id}/requeue` —
+  operator requeue of an ACCEPTED job back to READY, gateway-owned so
+  the runtime mirror never overwrites the READY row.
+- **Fabric routes**: `GET/POST /api/v1/fabric/*` (operators, messages,
+  handovers, reviews, ledger), behind the same bearer auth. Health
+  gains a `"fabric"` ledger key.
+- Gateway suite grows 170 → **216 tests**, all passing (see
+  Verification). No v1 line was changed or deleted to add the Fabric;
+  the diff is pure additions (plus a CRLF → LF line-ending normalisation
+  on `nexus_gateway.py`).
 
 ## What this is
 
@@ -16,7 +38,8 @@ back. v1 adds exactly that, inside the existing fail-closed design:
   claim / receipt routes, and `dispatchAuthorized` **computed live on every
   health call** — gateway running, store integrity PASS, at least one worker
   with a fresh heartbeat, at least one READY job with dependencies met,
-  policy `ZERO_SPEND`, valid operator bearer token.
+  policy `ZERO_SPEND`, valid operator bearer token. v1.1 adds the Operator
+  Fabric v0.1 (see above) and the gateway-side requeue endpoint.
 - **Factory queue** (`factory/dispatcher.py`): lease-protected local-only
   queue with an operator-invoked requeue path (`ACCEPTED → READY` for a
   named job). No automatic requeue. No new handler kinds.
@@ -56,7 +79,7 @@ back. v1 adds exactly that, inside the existing fail-closed design:
 gateway/                 Nexus studio v4: gateway, projections, store, UI, tests
   nexus_gateway.py       Entry point (loopback :8768, --db ./.local/nexus.sqlite3)
   assets/                Operator UI (app.js, nexus.css, seed.js, ...)
-  tests/                 Gateway + UI test suite (170 tests)
+  tests/                 Gateway + UI test suite (216 tests as of v1.1)
   docs/                  Security, roadmap, parity atlas, consolidation notes
   evidence/              Acceptance + audit evidence JSON
   android/               Offline Android WebView wrapper (build_offline.ps1)
@@ -114,6 +137,8 @@ Invoke-RestMethod -Uri http://127.0.0.1:8768/api/v1/health -Headers $h
 | POST | `/api/v1/workers/heartbeat` | Worker heartbeat (freshness window 1800s) |
 | POST | `/api/v1/jobs/{id}/dispatch` | Operator dispatch to most-memory worker (1800s lease) |
 | POST | `/api/v1/jobs/{id}/receipt` | Receipt with `result_sha` + evidence (owner-checked) |
+| POST | `/api/v1/jobs/{id}/requeue` | v1.1: operator requeue ACCEPTED → READY (gateway-owned) |
+| GET/POST | `/api/v1/fabric/*` | v1.1: Operator Fabric — operators, messages, handovers, reviews, ledger |
 
 Negative checks (all verified in the live proof): wrong bearer → 401,
 re-dispatch → 409, wrong-owner receipt → 409, bad `result_sha` → 409,
@@ -122,6 +147,10 @@ forged workspace `dispatchAuthorized: true` → 422.
 ## Verification (2 Dec 2026, ASUS DESKTOP-3TVBVAN)
 
 - Factory suite: **35/35**. Gateway suite: **170 tests, 0 failures**.
+- v1.1 (3 Dec 2026, re-run on the synced tree in the Muse VM, not on
+  the ASUS): gateway suite **216 tests, 0 failures**; factory suite
+  **35/35**; node `test_site_parity.js` PASS (15 assertions),
+  `test_legacy_migration.js` PASS (23 assertions).
 - Live proof (2 Dec ~06:12 ACDT): `g3-workflow-packs` requeued →
   health flipped `dispatchAuthorized: true` with empty blockers →
   dispatched to `asus-3tv` → worker executed it (QA PASS) → receipt
