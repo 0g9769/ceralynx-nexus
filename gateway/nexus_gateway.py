@@ -11,6 +11,11 @@ heartbeat, job assignment, capability update, handover, review request,
 execution receipt, fleet status), handover packets and review requests.
 The gateway stays the job execution authority; the Fabric is the
 coordination surface, never a second Nexus.
+
+v1.2 (2026-12-04): cheap /api/v1/ping liveness probe (auth only, no DB
+access) and a throttled runtime mirror sync in dispatch_state (/health
+re-reads the factory runtime DB at most once a minute; /jobs and
+dispatch/claim still sync fresh). /health response shape unchanged.
 """
 from __future__ import annotations
 
@@ -39,6 +44,8 @@ from nexus_logical_projection import project_logical_fleet
 HERE = Path(__file__).resolve().parent
 MAX_BODY = 2 * 1024 * 1024
 WORKER_FRESH_SECONDS = 1800  # Two worker cycles (900s each); older heartbeats are stale.
+HEALTH_RUNTIME_SYNC_MIN_SECONDS = 60.0  # v1.2: /health re-reads the factory runtime DB at most once a minute; /jobs and dispatch/claim always sync fresh.
+_STARTED_MONOTONIC = time.monotonic()  # v1.2: process start, for the cheap /ping liveness probe.
 DISPATCH_LEASE_SECONDS = 1800  # 30 minutes: the worker loop cadence is 900s, so the lease must cover a full cadence plus execution time.
 FABRIC_OPERATOR_FRESH_SECONDS = 3600  # Conversational operators check in far less often than the 900s worker loop.
 FABRIC_OPERATOR_STATUSES = {"online", "offline", "unknown"}
@@ -264,6 +271,7 @@ class WorkspaceStore:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._last_runtime_sync_at = 0.0  # v1.2: monotonic timestamp of the last runtime mirror sync (in-memory only).
         with self._open() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS workspaces (
@@ -518,6 +526,29 @@ class WorkspaceStore:
                 synced += 1
             db.commit()
         return {"synced": synced, "skipped": skipped}
+
+    def sync_jobs_from_runtime_throttled(self, runtime_db: Path | None, min_interval_s: float = HEALTH_RUNTIME_SYNC_MIN_SECONDS) -> dict:
+        """v1.2: runtime mirror sync for cheap callers (/health). Re-reads the
+        factory runtime DB at most once per min_interval_s; between syncs the
+        store's mirrored jobs are reused. /jobs and dispatch/claim still call
+        sync_jobs_from_runtime() directly, so dispatch always sees fresh jobs.
+        The slow runtime read runs without holding the store lock (same as the
+        unthrottled call); the slot is claimed under the lock so concurrent
+        callers skip instead of piling up. A failed sync re-arms the retry by
+        resetting the timestamp, and the error still propagates (fail-closed).
+        Never clobbers a RUNNING row or a gateway-owned row (same rule)."""
+        if runtime_db is None:
+            return {"synced": 0, "skipped": 0}
+        with self._lock:
+            if time.monotonic() - self._last_runtime_sync_at < min_interval_s:
+                return {"synced": 0, "skipped": 0}
+            self._last_runtime_sync_at = time.monotonic()
+        try:
+            return self.sync_jobs_from_runtime(runtime_db)
+        except Exception:
+            with self._lock:
+                self._last_runtime_sync_at = 0.0
+            raise
 
     def ready_jobs(self) -> list[dict]:
         jobs = self.list_jobs()
@@ -909,13 +940,15 @@ class WorkspaceStore:
 
 
 def dispatch_state(store: WorkspaceStore, runtime_db: Path | None = None) -> dict:
-    """Computed dispatch posture; never stored, evaluated on every call."""
+    """Computed dispatch posture; never stored. The runtime mirror sync is
+    throttled (v1.2: at most once a minute); workers, jobs and integrity are
+    always re-read fresh on every call."""
     blockers: list[str] = []
     integrity = store.verify()
     if integrity["integrity"] != "PASS":
         blockers.append("STORE_INTEGRITY_FAIL")
     if runtime_db is not None:
-        store.sync_jobs_from_runtime(runtime_db)
+        store.sync_jobs_from_runtime_throttled(runtime_db)
     workers = store.eligible_workers()
     if not workers:
         blockers.append("NO_ELIGIBLE_WORKER")
@@ -1013,6 +1046,15 @@ class Handler(BaseHTTPRequestHandler):
                         "dispatch": state,
                         "store": state["store"],
                         "fabric": self.ctx.store.fabric_ledger(),
+                    })
+                elif path == "/api/v1/ping":
+                    # v1.2 cheap liveness probe: auth gate only, no store or
+                    # runtime access, so it answers even when the box is
+                    # starved or the store lock is busy.
+                    self.json_response(200, {
+                        "status": "ok", "service": "kernel-nexus-local",
+                        "version": "1.2",
+                        "uptime_s": round(time.monotonic() - _STARTED_MONOTONIC, 1),
                     })
                 elif path == "/api/v1/source-head":
                     if self.ctx.repo is None:
