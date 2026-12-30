@@ -1,0 +1,6 @@
+# Single-owner repos: everything routes to Adam.
+# Note: on GitHub Free, CODEOWNERS auto-requests review but required
+# code-owner approval enforcement on private repos needs a paid plan —
+# treat this as routing, not a merge gate, under ZERO_SPEND.
+* @0g9769
+.github/ @0g9769

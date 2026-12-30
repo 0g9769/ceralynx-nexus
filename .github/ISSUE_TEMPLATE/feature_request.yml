@@ -1,0 +1,41 @@
+name: Feature request
+description: Propose something new — must survive ZERO_SPEND and fail-closed review.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CERALYNX builds offline-first, fail-closed, zero-spend. Proposals that
+        need paid services, always-on cloud, or auto-approval of privileged
+        actions will be declined on those grounds alone — say how yours avoids them.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, and what does it cost you?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Smallest version that proves the value. Note offline behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including doing nothing, and any free/local option you rejected.
+  - type: dropdown
+    id: cost
+    attributes:
+      label: Running cost
+      description: Honest answer — metered features need a quota/fail-closed design.
+      options:
+        - "Zero — runs locally / on free tiers with hard caps"
+        - "Metered — needs quota monitoring and a stop rule"
+        - "Paid — needs explicit budget approval"
+    validations:
+      required: true
